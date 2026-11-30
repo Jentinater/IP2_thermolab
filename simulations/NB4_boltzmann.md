@@ -165,7 +165,11 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-1, 1]) * V_0      
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -175,12 +179,35 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+def calculate_num_steps():
+    return int(round(2 * BOX_SIZE_0 / (V_0 * DT)))
 
-#def calculate_num_steps():
-#    return ...
+num_steps = calculate_num_steps()
+tijden = np.arange(num_steps) * DT
 
-### YOUR CODE HERE ###
+particles = []
+kin_x = []
+kin_y = []
+
+create_uniform_particles(particles)
+
+for i in range(num_steps):
+    take_time_step(particles)
+    total_kin_x = sum(0.5 * p.m * (p.v[0] ** 2) for p in particles)
+    total_kin_y = sum(0.5 * p.m * (p.v[1] ** 2) for p in particles)
+    kin_x.append(total_kin_x / N)
+    kin_y.append(total_kin_y / N)
+
+plt.figure(figsize=(10, 6))
+plt.plot(tijden, kin_x, "-", color="tab:blue", label="Kinetische energie x-richting")
+plt.plot(tijden, kin_y, "--", color="tab:red", label="Kinetische energie y-richting")
+plt.xlabel("Tijd")
+plt.ylabel("Gemiddelde kinetische energie per deeltje")
+plt.title("Verdeling van kinetische energie over x- en y-richting")
+plt.grid(True, alpha=0.3, linestyle=":")
+plt.legend()
+plt.tight_layout()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -209,7 +236,7 @@ plt.figure()
 plt.xlabel('Speed')
 plt.ylabel('Count')
 
-plt.hist(speeds, bins=10, fill='True', density=True)
+plt.hist(speeds, bins=10, fill='True', density=True, edgecolor = 'black')
 
 plt.show()
 
@@ -369,15 +396,34 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return a * v * np.exp(-0.5*a*(v**2))
+
+val, cov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=[1.0])
+a_fit = val[0]
+
+T_fit = 1.0 / a_fit
+print(f"Gefitte parameter a: {a_fit:.4f}")
+print(f"Bepaalde temperatuur T: {T_fit:.4f}")
+
+v_grid = np.linspace(0, 3 * V_0, 300)
+plt.stairs(norm_counts, bins, fill='True')
+plt.plot(v_grid, maxwell2d(v_grid, a_fit), "r-", lw=2, label=f"Maxwell-Boltzmann fit (T = {T_fit:.3f})")
+plt.legend()
+plt.grid(alpha=0.3, linestyle=":")
+plt.tight_layout()
+plt.show()
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
-
+```{solution}ex-boltzmann-4
+Alle deeltjes zijn gestart met een snelheid van $v = 1$ en massa $m = 1$, hieruit volgt dat de gemiddelde kinetische energie per deeltje 0.5 is in model-eenheden. Omdat er sprake is van elastische botsingen blijft de energie behouden, in 2D geldt er: $\langle E_k \rangle = k_B T$, dus in model-eenheden met $k_B = 1$ verwacht je een temperatuur rond $T_{\text{verwacht}} \approx 0,5$. In de realiteit komt er uit het model een waarde van 0,5317, dit komt dus overeen met de verwachting.
+```
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
@@ -390,5 +436,62 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+N_half = int(N // 2)
 
+def create_mixed_mass_particles(particles, m_light=1.0, m_heavy=4.0):
+    """Vult de lijst met N_half lichte en N_half zware deeltjes."""
+    particles.clear()
+    for idx in range(N_half * 2):
+        mass = m_light if idx < N_half else m_heavy
+        vx = 0.0
+        vy = np.random.choice([-1.0, 1.0]) * V_0
+        pos = np.random.uniform(-BOX_SIZE_0 / 2 + RADIUS, BOX_SIZE_0 / 2 - RADIUS, 2)
+        particles.append(ParticleClass(m=mass, v=[vx, vy], r=pos, R=RADIUS))
+
+tot_energy = []
+particles = []
+num_bins = 20
+tot_counts_m1 = np.zeros(num_bins, dtype=float)
+tot_counts_m2 = np.zeros(num_bins, dtype=float)
+
+create_mixed_mass_particles(particles, m_light=1.0, m_heavy=4.0)
+
+n_samples = 0
+for i in range(5000):
+    take_time_step(particles)
+    tot_energy.append(sum(p.kin_energy for p in particles))
+    if i % 250 == 0:
+        vals_m1 = [p.kin_energy for p in particles[:N_half]]
+        vals_m2 = [p.kin_energy for p in particles[N_half:]]
+
+        partial_counts_m1, bins = np.histogram(vals_m1, bins=num_bins, density=True, range=[0, 2.5])
+        partial_counts_m2, _ = np.histogram(vals_m2, bins=num_bins, density=True, range=[0, 2.5])
+
+        tot_counts_m1 += partial_counts_m1
+        tot_counts_m2 += partial_counts_m2
+        n_samples += 1
+
+norm_counts_m1 = tot_counts_m1 / n_samples
+norm_counts_m2 = tot_counts_m2 / n_samples
+
+half_w = 0.5 * np.diff(bins)
+
+plt.figure(figsize=(8, 4.5))
+plt.stairs(norm_counts_m1, bins, fill=True, alpha=0.5, color="tab:blue", label="Massa m = 1.0")
+plt.stairs(norm_counts_m2, bins, fill=True, alpha=0.5, color="tab:orange", label="Massa m = 4.0")
+plt.xlabel("Kinetic energy")
+plt.ylabel("Probability density")
+plt.title("Kinetische energieverdeling per massa (m = 1.0 vs m = 4.0)")
+plt.grid(axis="y", alpha=0.3, linestyle=":")
+plt.legend()
+plt.show()
+
+plt.figure(figsize=(8, 4.5))
+plt.plot(np.arange(len(tot_energy)) * DT, tot_energy, 'r--', label="Totale energie")
+plt.xlabel("tijd (s)")
+plt.ylabel("Energie (j)")
+plt.ylim(0, max(tot_energy) * 1.2)
+plt.grid(alpha=0.3, ls=":")
+plt.legend()
+plt.show()
 ```
