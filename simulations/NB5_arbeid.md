@@ -59,6 +59,24 @@ V_PISTON_0 = -0.1 * V_0      # Startsnelheid van zuiger
 Zoals altijd laden we de klasse voor de gasmoleculen en de functies voor hun onderlinge interactie:
 
 ```python
+# ruimte voor uitwerking
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+from scipy.optimize import curve_fit
+
+BOX_SIZE_0 = 10              # Hoogte en lengte startvolume in nm
+N = 40                       # Aantal deeltjes
+V_0 = 0.4                    # Startsnelheid van deeltjes in nm per ps
+RADIUS = 0.3                 # Straal van moleculen in nm
+DT = 0.1 * RADIUS / V_0      # Tijdstap in ps (kort om geen botsing te missen)
+V_PISTON_0 = -0.1 * V_0      # Startsnelheid van zuiger 
+# (negatief betekent zowel links als rechts naar binnen gericht)
+
+```
+
+```python
 class ParticleClass:
     def __init__(self, m, v, r, R):
         """ maakt een deeltje (constructor) """
@@ -163,9 +181,15 @@ def create_particles(particles):
     
 def temperature(particles) -> float:
     # De oplossing van je vorige werkblad
-    ### YOUR CODE HERE ###
-    return 0.0
-        
+    temp = 0.0
+    total_mv2 = 0.0
+    f = 2
+    k = 1.380649e-23
+    for p in particles:
+        total_mv2 += p.m * (p.v[0] * p.v[0] + p.v[1] * p.v[1])
+    temp = total_mv2/(f * k * len(particles))
+    return temp
+
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
     num_particles = len(particles)
@@ -310,10 +334,16 @@ def left_right_collision(particle: ParticleClass):
     global box_length, v_piston, impulse_outward
     if particle.r[0] > box_length/2 - particle.R:
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de rechter wand
-        ### YOUR CODE HERE ###
+        particle.r[0] =  (box_length/2 - particle.R)
+        v_old = particle.v[0]
+        particle.v[0] = 2 * v_piston - v_old
+        impulse_outward += np.abs(particle.m * (v_old - particle.v[0]))
     elif particle.r[0] < -box_length/2 + particle.R:
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de linker wand
-        ### YOUR CODE HERE ###
+        particle.r[0] =  -(box_length/2 - particle.R)
+        v_old = particle.v[0]
+        particle.v[0] = 2 * -v_piston - v_old
+        impulse_outward += np.abs(particle.m * (v_old - particle.v[0]))
 ```
 
 Nu moeten we de simulatie opnieuw uitvoeren, om te controleren of de functie die je zojuist hebt opgesteld ook klopt:
@@ -342,12 +372,14 @@ for i in range(num_steps):
     temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Volume')
-plt.ylabel('Temperature')
+plt.xlabel('Volume $[nm^2]$')
+plt.ylabel('Temperature [K]')
 
 temperatures = np.asarray(temperatures)
 
-### YOUR CODE HERE ###
+Mass_Scale = 4.82e-26 
+v_Scale = 410.0
+temperatures = temperatures * Mass_Scale * (v_Scale**2)
 
 plt.plot(volumes, temperatures, '-r')
 
@@ -379,9 +411,17 @@ create_particles(particles)     # resetten deeltjes
 for i in range(num_steps):
     take_time_step(particles)
     # RUIMTE VOOR UITWERKING
-    ### YOUR CODE HERE ###
+    alpha = 0.05
+    pressure = alpha * impulse_outward / (2 * (box_length + box_height) * DT) + (1-alpha) * pressure
+    pressures[i] = pressure
+    volumes[i] = box_length * box_height
 
 # PLOT GRAFIEK
+plt.figure()
+plt.xlabel('Volume $[nm^2]$')
+plt.ylabel('Pressure [a.u.]')
+plt.plot(volumes, pressures)
+plt.show()
 ```
 
 Als je simulatie klopt heeft deze grafiek de vorm van een machtsfunctie met een negatieve exponent. 
@@ -396,7 +436,7 @@ _hint: dit is een experiment waarbij de wanden bewegen en de arbeid dus verander
 ```{solution} ex-arbeid-05
 Jouw antwoord hier...
 
-### YOUR CODE HERE ###
+Omdat er geen warmte-uitwisseling is met de omgeving maar er wel arbeid verricht wordt door de bewegende wanden, is dit een adiabatisch proces. Hiervoor geldt er $P \propto V^{-\gamma}$ waarbij $\gamma = \frac{f+2}{f}$. $f = 2$ geeft dat het verwachte exponent volgens de theorie gelijk is aan -2.  
 
 ```
 
@@ -410,7 +450,7 @@ Wat is de eis voor een ideaal gas waar onze simulatie niet aan voldoet? Wat zou 
 ```{solution} ex-arbeid-07
 Jouw antwoord hier...
 
-### YOUR CODE HERE ###
+Bij een ideaal gas zijn de deeltjes puntdeeltjes, dit is niet het geval in de simulatie waar de deeltjes wel degelijk een bepaalde grootte straal hebben. Hierdoor botsen de deeltjes eerder en vaker. De makkelijkste aanpassing aan onze code zal daarom het verkleinen van de straal van de deeltjes zijn.
 ```
 
 ```python
@@ -454,13 +494,19 @@ def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward, work
     if particle.r[0] > box_length/2 - particle.R:
-        # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de rechter wand uit opgave 'wandbotsing'
+        particle.r[0] =  (box_length/2 - particle.R)
+        v_old = particle.v[0]
+        particle.v[0] = 2 * v_piston - v_old
+        impulse_outward += np.abs(particle.m * (v_old - particle.v[0]))
         # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
+        work += np.abs(particle.m * (v_old - particle.v[0])) * v_piston
     elif particle.r[0] - particle.R < -box_length / 2:
-        # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de linker wand uit opgave 'wandbotsing'
+        particle.r[0] =  -(box_length/2 - particle.R)
+        v_old = particle.v[0]
+        particle.v[0] = 2 * -v_piston - v_old
+        impulse_outward += np.abs(particle.m * (v_old - particle.v[0]))
         # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
+        work += np.abs(particle.m * (v_old - particle.v[0])) * v_piston
 
 ```
 
@@ -477,18 +523,43 @@ Vul de code aan en voor de volledige simulatie uit. Gebruik een verschillende kl
 
 ```python
 particles = []
+temperatures_compress = np.zeros(1000, dtype=float)
+works_compress = np.zeros(1000, dtype=float)
 pressure = 0.0
 work = 0.0
 box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = V_PISTON_0
 create_particles(particles)     # resetten deeltjes 
+Mass_Scale = 4.82e-26 
+v_Scale = 410.0
+
 
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt verkleind.
-### YOUR CODE HERE ###
+for i in range(1000):
+    take_time_step(particles)
+    temperatures_compress[i] = temperature(particles) * Mass_Scale * (v_Scale**2)
+    works_compress[i] = work * Mass_Scale * (v_Scale**2)
+
+plt.figure()
+plt.xlabel('Temperature [K]')
+plt.ylabel('Work [J]')
+plt.plot(temperatures_compress, works_compress,'r:', label="Verband tijdens het verkleinen van het volume")
+
 v_piston = -V_PISTON_0 # zuiger richting wordt omgedraaid
+temperatures_decompress = np.zeros(1000, dtype=float)
+works_decompress = np.zeros(1000, dtype=float)
+
+
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt vergroot tot de beginpositie.
 # Plot vervolgens de twee grafieken samen in een assenstelsel en geef ze een verschillende kleur.
-### YOUR CODE HERE ###
+for i in range(1000):
+    take_time_step(particles)
+    temperatures_decompress[i] = temperature(particles) * Mass_Scale * (v_Scale**2)
+    works_decompress[i] = work * Mass_Scale * (v_Scale**2)
+
+plt.plot(temperatures_decompress, works_decompress,'g:', label="Verband tijdens het vergroten van het volume")
+plt.legend()
+plt.show()
 ```
 
 ```{exercise} Afhankelijk van snelheid
@@ -500,13 +571,45 @@ Pas het aantal tijdstappen aan tot 400, zodat de zuiger in één 'slag' dezelfde
 
 ```python
 particles = []
+temperatures_compress = np.zeros(200, dtype=float)
+works_compress = np.zeros(200, dtype=float)
 pressure = 0.0
 work = 0.0
 box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = 5 * V_PISTON_0
 create_particles(particles)     # resetten deeltjes
+Mass_Scale = 4.82e-26 
+v_Scale = 410.0
 
-### YOUR CODE HERE ###
+
+# geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt verkleind.
+for i in range(200):
+    take_time_step(particles)
+    temperatures_compress[i] = temperature(particles) * Mass_Scale * (v_Scale**2)
+    works_compress[i] = work * Mass_Scale * (v_Scale**2)
+
+plt.figure()
+plt.xlabel('Temperature [K]')
+plt.ylabel('Work [J]')
+plt.plot(temperatures_compress, works_compress,'r:', label="Verband tijdens het verkleinen van het volume")
+
+v_piston = -V_PISTON_0 * 5 # zuiger richting wordt omgedraaid
+temperatures_decompress = np.zeros(200, dtype=float)
+works_decompress = np.zeros(200, dtype=float)
+
+
+# geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt vergroot tot de beginpositie.
+# Plot vervolgens de twee grafieken samen in een assenstelsel en geef ze een verschillende kleur.
+for i in range(200):
+    take_time_step(particles)
+    temperatures_decompress[i] = temperature(particles) * Mass_Scale * (v_Scale**2)
+    works_decompress[i] = work * Mass_Scale * (v_Scale**2)
+
+plt.plot(temperatures_decompress, works_decompress,'g:', label="Verband tijdens het vergroten van het volume")
+plt.legend()
+plt.show()
+
+print(f"De snelheid van de piston is {v_piston * v_Scale:.2f} m/s")
 ```
 
 In deze laatste simulatie zie je (bij een correcte code) dat nog altijd netjes wordt voldaan aan de eerste hoofdwet. Ondanks dat, zie je dat het systeem niet terugkeert naar de begintoestand. In het boek wordt dit omschreven in het deel over 'quasi-equilibrium': Processen moeten voldoende traag plaatsvinden zodat er zich een evenwicht kan vormen binnen het gas. Als processen te snel plaatsvinden is er geen sprake van equilibrium en kun je de macroscopische thermodynamische formules niet langer gebruiken. 
