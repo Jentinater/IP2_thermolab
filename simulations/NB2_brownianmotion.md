@@ -312,6 +312,84 @@ Voeg aan de simulatie een regel toe die voor elke tijdstap bepaalt wat de totale
 
 ```python tags=["NB2_ex7"]
 # plotten van kinetische energie als functie van tijd
+# plotten van kinetische energie als functie van tijd
+if "BOX_SIZE_0" not in globals():
+    BOX_SIZE_0 = 10
+    N = 40
+    V_0 = 1
+    RADIUS = 0.3
+    DT = 0.1 * RADIUS / V_0
+
+if "ParticleClass" not in globals():
+    class ParticleClass:
+        def __init__(self, m, v, r, R):
+            self.m = m
+            self.v = np.array(v, dtype=float)
+            self.r = np.array(r, dtype=float)
+            self.R = R
+
+        def update_position(self):
+            self.r += self.v * DT
+
+        @property
+        def momentum(self):
+            return self.m * self.v
+
+        @property
+        def kin_energy(self):
+            return 1/2 * self.m * np.dot(self.v, self.v)
+
+if "create_particles" not in globals():
+    def create_particles(particles):
+        particles.clear()
+        for i in range(N):
+            vx = np.random.uniform(-V_0, V_0)
+            vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
+            pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+            particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+
+if "take_time_step" not in globals():
+    def collide_detection(p1, p2):
+        dx = p1.r[0] - p2.r[0]
+        dy = p1.r[1] - p2.r[1]
+        rr = p1.R + p2.R
+        return dx**2 + dy**2 < rr**2
+
+    def particle_collision(p1, p2):
+        m1, m2 = p1.m, p2.m
+        delta_r = p1.r - p2.r
+        delta_v = p1.v - p2.v
+        dot_product = np.dot(delta_r, delta_v)
+        if dot_product >= 0:
+            return
+        distance_squared = np.dot(delta_r, delta_r)
+        p1.v -= 2 * m2 / (m1 + m2) * dot_product / distance_squared * delta_r
+        p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
+
+    def box_collision(particle):
+        for i in range(2):
+            if particle.r[i] > BOX_SIZE_0 / 2:
+                particle.r[i] -= BOX_SIZE_0
+            elif particle.r[i] < -BOX_SIZE_0 / 2:
+                particle.r[i] += BOX_SIZE_0
+
+    def handle_collisions(particles):
+        num_particles = len(particles)
+        for i in range(num_particles):
+            for j in range(i + 1, num_particles):
+                if collide_detection(particles[i], particles[j]):
+                    particle_collision(particles[i], particles[j])
+
+    def handle_walls(particles):
+        for p in particles:
+            box_collision(p)
+
+    def take_time_step(particles):
+        for p in particles:
+            p.update_position()
+        handle_collisions(particles)
+        handle_walls(particles)
+
 
 particles = []
 energy_tot = []
