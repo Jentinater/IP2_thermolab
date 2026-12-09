@@ -312,7 +312,6 @@ Voeg aan de simulatie een regel toe die voor elke tijdstap bepaalt wat de totale
 
 ```python tags=["NB2_ex7"]
 # plotten van kinetische energie als functie van tijd
-# plotten van kinetische energie als functie van tijd
 if "BOX_SIZE_0" not in globals():
     BOX_SIZE_0 = 10
     N = 40
@@ -337,7 +336,7 @@ if "ParticleClass" not in globals():
 
         @property
         def kin_energy(self):
-            return 1/2 * self.m * np.dot(self.v, self.v)
+            return 1 / 2 * self.m * np.dot(self.v, self.v)
 
 if "create_particles" not in globals():
     def create_particles(particles):
@@ -345,7 +344,7 @@ if "create_particles" not in globals():
         for i in range(N):
             vx = np.random.uniform(-V_0, V_0)
             vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
-            pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+            pos = np.random.uniform(-BOX_SIZE_0 / 2 + RADIUS, BOX_SIZE_0 / 2 - RADIUS, 2)
             particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 
 if "take_time_step" not in globals():
@@ -390,22 +389,22 @@ if "take_time_step" not in globals():
         handle_collisions(particles)
         handle_walls(particles)
 
-
 particles = []
 energy_tot = []
 create_particles(particles)
+
 for i in range(100):
     take_time_step(particles)
-    kin_energie = 0
-    for particle in particles:
-        kin_energie += particle.kin_energy
-    energy_tot = np.append(energy_tot, kin_energie)
+    kin_energie = sum(particle.kin_energy for particle in particles)
+    energy_tot.append(kin_energie)
 
-# plot de figuur van de kinetische energie als functie van de tijd. 
-plt.figure(figsize=(12,8))
-plt.scatter(np.linspace(0.0, 100*DT, 100), energy_tot, color='r', marker='.')
-plt.xlabel("Time (s)")
-plt.ylabel("Energie (J)")
+energy_tot = np.array(energy_tot, dtype=float)
+tijden_ex7 = np.linspace(0.0, 100 * DT, 100)
+
+fig, ax = plt.subplots(figsize=(12, 8))
+ax.scatter(tijden_ex7, energy_tot, color="r", marker=".")
+ax.set_xlabel("Time (s)")
+ax.set_ylabel("Energie (J)")
 plt.show()
 ```
 
