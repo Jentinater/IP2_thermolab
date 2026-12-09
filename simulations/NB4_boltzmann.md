@@ -402,7 +402,7 @@ def maxwell2d(v,a):
     return a * v * np.exp(-0.5*a*(v**2))
 
 val, cov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=[1.0])
-a_fit = val[0]
+a_fit = float(np.atleast_1d(val)[0])
 
 T_fit = 1.0 / a_fit
 print(f"Gefitte parameter a: {a_fit:.4f}")
@@ -436,6 +436,7 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+N = 40
 N_half = int(N // 2)
 
 def create_mixed_mass_particles(particles, m_light=1.0, m_heavy=4.0):
