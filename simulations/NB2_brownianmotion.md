@@ -191,7 +191,7 @@ Voor het besluiten van de beginpositie wordt voor elk deeltje een set van random
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 def create_particles(particles):
     ''' Leegmaken en opnieuw aanmaken van deeltjes '''
-    particles.clear
+    particles.clear()
     for i in range(N):
         vx = np.random.uniform(-V_0, V_0)
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
@@ -858,7 +858,7 @@ Box_length = Box_length_0     # De grootte van de box kan wijzigen!
 # Particles
 dt = 0.1
 particles = []
-N = 360
+N = 361
 v_0 = 1
 
 dt = 0.04
