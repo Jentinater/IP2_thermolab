@@ -165,7 +165,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-1,1])*V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+        
 ```
 
 
@@ -177,10 +182,33 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps(v):
+    return BOX_SIZE_0/v * 2
 
-### YOUR CODE HERE ###
+num_steps = calculate_num_steps(V_0)
+times = np.arange(num_steps)*DT
+
+particles = []
+create_uniform_particles(particles)
+
+kin_x = []
+kin_y = []
+for i in range(len(times)):
+    take_time_step(particles)
+    kin_energy_x = 0 
+    kin_energy_y = 0
+    for p in particles:
+        kin_energy_x += p.v[0]**2 * p.m * 1/2
+        kin_energy_y += p.v[1]**2 * p.m * 1/2
+    kin_x.append(kin_energy_x)
+    kin_y.append(kin_energy_y)
+
+plt.plot(times, kin_x, "r", label="$E_{k,x}$")
+plt.plot(times, kin_y, "k", label="$E_{k,y}$")
+plt.xlabel("tijd")
+plt.ylabel("kinetische energie")
+plt.legend()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -197,7 +225,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
-
+num_steps = 100
 create_uniform_particles(particles)
 for i in range(num_steps):
     take_time_step(particles)
@@ -348,15 +376,9 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
 
 create_uniform_particles(particles)
 
@@ -370,12 +392,30 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    m = 1.0
+    return m * v / a * np.exp(-m * v**2 / (2 * a))
+
+bin_centers = (bins[:-1] + bins[1:]) / 2
+popt, pcov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=0.5)
+kT_fit = popt[0]
+kT_fit_U = pcov[0, 0]
+print("de gevonden waarde voot kT met de fit = ", kT_fit, "+/-", kT_fit_U)
+
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Kansdichtheid')
+plt.stairs(norm_counts, bins, fill=True, label='simulatie')
+v_fijn = np.linspace(0, 3*V_0, 200)
+plt.plot(v_fijn, maxwell2d(v_fijn, kT_fit), 'r-', label=f'fit, kT = {kT_fit:.2f}')
+plt.legend()
+plt.show()
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
+
+de verwachte kT = 1/2m*v_0**2 = 0.5. de gevonden waarde komt hier goed mee overeen.
 ```
 
 
