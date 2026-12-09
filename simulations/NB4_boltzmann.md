@@ -167,7 +167,7 @@ def create_uniform_particles(particles):
     particles.clear()
     for i in range(N):
         vx = 0
-        vy = np.random.choice([-1, 1]) * V_0      
+        vy = V_0      
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
