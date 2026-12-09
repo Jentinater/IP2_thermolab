@@ -222,8 +222,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
+    temp = 0.0
+    total_mv2 = 0.0
+    f = 2
+    k = 1.380649e-23
+    for p in particles:
+        total_mv2 += p.m * (p.v[0] * p.v[0] + p.v[1] * p.v[1])
+    temp = total_mv2/(f * k * len(particles))
     return temp
 ```
 
@@ -237,22 +242,26 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
+Mass_Scale = 4.82e-26 
+v_Scale = 410.0
 
 particles = []
 temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.linspace(1, 100, 100) * DT
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles) * Mass_Scale * (v_Scale**2)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Time (s)')
+plt.ylabel('Temperature (K)')
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures, 'r-',label="Temperatuur")
+plt.grid(alpha=0.3, ls=':')
+plt.legend()
 plt.show()
 ```
 
@@ -338,7 +347,9 @@ Maak nu een simulatie waarin je de druk als functie van de tijd toont gedurende 
 Je zal zien dat deze grafiek niet een mooie vlakke vorm zal hebben.
 Wat zou je als verklaring hiervoor geven?
 ```
-
+```{solution} ex-druktemp-4
+Dit is te verklaren omdat de druk in ons model afhangt van hoeveel deeltjes er in een tijdstap tegen de wanden aan botsen. Het botsen tegen de wanden gebeurd niet elke tijdstap, en ook niet elke tijdstap even vaak waardoor de grafiek dus ook geen vlakke vorm krijgt.
+```
 
 <!-- #endregion -->
 
@@ -347,7 +358,11 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    # vastleggen van druk per tijdstap
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -377,7 +392,29 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+N = 400
+BOX_SIZE_0 = np.sqrt(1000)  
 
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    # vastleggen van druk per tijdstap
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
+N = 40
+BOX_SIZE_0 = 10
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -425,7 +462,18 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+for i in range(N_steps):
+    take_time_step(particles)
+    # vastleggen van druk per tijdstap
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -437,7 +485,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Dit komt omdat er in ons model 40 deeltjes zijn voor een 10 bij 10 doos; het toepassen van de voorfactor van 16 nm geeft 40 deeltjes voor een doos van $256\ \text{nm}^2$, terwijl in de fietsband van 10 bar ongeveer $\frac{256}{2{,}54} \approx 101$ deeltjes zitten in hetzelfde oppervlak. Daarnaast bekijken we een 2D-simulatie terwijl een fietsband 3D is: dit betekent dat de kracht gedeeld wordt door de lengte in plaats van het oppervlak. 
 ```
 
 
@@ -449,7 +497,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+In de grafiek is te zien dat als er een tijdje geen botsingen met de muren meer plaatsvinden, de druk exponentieel afneemt. Daarnaast is bij het uitschrijven van de formule te zien dat er een $(1-\alpha)^k$-verband tevoorschijn komt. Dit laat zien dat eerdere waarden voor de druk exponentieel steeds minder zwaar meetellen, terwijl het een gewogen gemiddelde blijft dat bij elke tijdstap opschuift. Hieruit volgt dus dat de naam exponentieel voortschrijdend gemiddelde logisch is.
 ```
 
 
@@ -479,7 +527,33 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+particles = []
+N_steps = 500 
+pressures = np.zeros(N_steps, dtype=float)
+times = np.linspace(1, N_steps, N_steps)
+
+create_particles(particles)
+
+for i in range(N_steps):
+    take_time_step(particles)
+    # vastleggen van druk per tijdstap
+    pressures[i] = pressure
+
+v2_gem = np.mean([p.v[0]**2 + p.v[1]**2 for p in particles])
+p_theorie = (1.0*N)/(BOX_SIZE_0 ** 2) * (v2_gem)/2
+p_simulatie = np.mean(pressures[100:])
+
+print("Theoretische druk: {:.4f}" .format(p_theorie))
+print("Simulatie druk: {:.4f}" .format(p_simulatie))
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, 'r-', label="Simulatie druk")
+plt.axhline(p_theorie, color='k', ls='--', label="Theoretische druk")
+plt.legend()
+plt.show()
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +567,25 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+Hiervoor kunnen we hetzelfde gebruiken als gebruikt is in de formule voor de tweedimensionale druk, maar dan voor 3d dus $v_{x}^{2} = \frac{{2}}{3}$. Dit invullen in de formule voor druk geeft:
+$$
+\left< P \right> = \frac{mN}{V} \frac{\left< v^2\right>}{3}
+$$
+
+Oplossen voor $P \cdot V$ geeft:
+
+$$
+\begin{align}
+    P \cdot V &= \frac{mN v^2}{3} \\
+    P \cdot V &= \frac{2}{3}N \left(\frac{1}{2}mv^2  \right) \\
+\end{align}
+$$
+
+Deze afgeleide microscopische formule vergelijken met de macroscopische ideale gaswet geeft:
+$$
+\frac{2}{3}N \left(\frac{1}{2}mv^2  \right) = Nk_{\mathrm{B}} T
+$$
+Dit laat zien dat de temperatuur rechtstreeks evenredig is met de gemiddelde kinetische energie.
 ```
 
 
@@ -519,7 +611,60 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 ```
 
 ```python
-### YOUR CODE HERE ###
+N_values = [40, 80]
+N_steps = 1000
+times = np.linspace(1, N_steps, N_steps)
+
+breedte = []
+gemiddelde_p = []
+rel_variatie = []
+
+for n_part in N_values:
+    N = n_part
+    particles = []
+    pressures = np.zeros(N_steps, dtype=float)
+    create_particles(particles)
+
+    for step in range(N_steps):
+        take_time_step(particles)
+        pressures[step] = pressure
+
+    mean_val = np.mean(pressures)
+    std_val = np.std(pressures)
+
+    gemiddelde_p.append(mean_val)
+    breedte.append(std_val)
+    rel_variatie.append(std_val / mean_val)
+
+    print(f"Gemiddelde druk voor {N} deeltjes: {mean_val:.4f} [a.u.]")
+    print(f"Breedte (sigma) voor {N} deeltjes: {std_val:.4f} [a.u.]")
+    print(f"Rel. variatie voor {N} deeltjes:   {std_val / mean_val:.4f}\n")
+
+    plt.figure(figsize=(8, 4.5))
+    plt.hist(pressures, bins=25, edgecolor="black", alpha=0.8, label=f"N = {N}")
+    plt.title(f"Verdeling van de druk (N = {N})")
+    plt.xlabel("Pressure [a.u.]")
+    plt.ylabel("Count")
+    plt.grid(axis="y", alpha=0.3, linestyle=":")
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+N_macro = 1e23
+
+# Schalen vanaf N = 40 (index 0)
+rel_var_40 = rel_variatie[0]
+rel_var_macro_40 = rel_var_40 * np.sqrt(N_values[0] / N_macro)
+
+# Ter controle ook schalen vanaf N = 80 (index 1)
+rel_var_80 = rel_variatie[1]
+rel_var_macro_80 = rel_var_80 * np.sqrt(N_values[1] / N_macro)
+
+print(f"Relatieve variatie (N = {N_values[0]}): {rel_var_40:.4f}")
+print(f"Relatieve variatie (N = {N_values[1]}): {rel_var_80:.4f}")
+print(f"Factor afname van {N_values[0]} naar {N_values[1]}: {rel_var_40 / rel_var_80:.2f} (theorie: {np.sqrt(2):.2f})")
+print(f"Geschatte relatieve variatie bij N = 10^23 (vanaf N={N_values[0]}): {rel_var_macro_40:.2e}")
+print(f"Geschatte relatieve variatie bij N = 10^23 (vanaf N={N_values[1]}): {rel_var_macro_80:.2e}")
 ```
 
 ```python
