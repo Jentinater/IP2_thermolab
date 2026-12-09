@@ -376,6 +376,12 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
+BOX_SIZE_0 = 10
+N = 40
+V_0 = 1
+RADIUS = 0.3
+DT = 0.1 * RADIUS / V_0
+
 
 particles = []
 num_bins = 20
@@ -436,7 +442,11 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
-N = 40
+BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+N = 40                         # Aantal deeltjes
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 N_half = int(N // 2)
 
 def create_mixed_mass_particles(particles, m_light=1.0, m_heavy=4.0):
